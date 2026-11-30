@@ -91,10 +91,6 @@
         pythonPackagesPatchedOverlay =
           final: prev:
           let
-            replaceDependency =
-              name: replacement: input:
-              if (input.pname or "") == name then replacement else input;
-
             hmmlearn = prev.hmmlearn.overridePythonAttrs (_old: {
               # hmmlearn's current tests promote NumPy 2.5 deprecations to
               # errors across the matrix. Keep the runtime package while
@@ -104,54 +100,10 @@
               doCheck = false;
             });
 
-            inline-snapshot = prev.inline-snapshot.overridePythonAttrs (old: {
-              # These documentation snapshots encode Black's old multiline
-              # string layout. Keep the behavioral suite and other doc tests.
-              # Recheck when inline-snapshot refreshes its Black fixtures.
-              disabledTests = (old.disabledTests or [ ]) ++ [
-                "test_docs[categories.md]"
-                "test_docs[code_generation.md]"
-                "test_docs[testing.md]"
-              ];
-            });
-
-            # Scope the fixture override to the failing test dependency so
-            # unrelated Python packages retain their cached derivations.
-            openai = prev.openai.overridePythonAttrs (old: {
-              nativeCheckInputs = map (replaceDependency "inline-snapshot" inline-snapshot) (
-                old.nativeCheckInputs or [ ]
-              );
-              nativeInstallCheckInputs = map (replaceDependency "inline-snapshot" inline-snapshot) (
-                old.nativeInstallCheckInputs or [ ]
-              );
-            });
-
-            fastapi = prev.fastapi.overridePythonAttrs (_old: {
-              # FastAPI's current snapshot tests fail against the updated
-              # inline-snapshot release; this package is consumed for its
-              # runtime API surface here.
-              #
-              # recheck: when FastAPI refreshes its snapshot test suite.
-              nativeInstallCheckInputs = [ ];
-              doCheck = false;
-            });
-
-            rich-toolkit = prev.rich-toolkit.overridePythonAttrs (_old: {
-              # rich-toolkit has the same stale inline-snapshot test edge.
-              #
-              # recheck: when rich-toolkit refreshes its snapshot tests.
-              nativeInstallCheckInputs = [ ];
-              doCheck = false;
-            });
           in
           (pythonPackagesBaseOverlay final prev)
           // {
-            inherit
-              hmmlearn
-              openai
-              fastapi
-              rich-toolkit
-              ;
+            inherit hmmlearn;
           };
 
         # Development and deployment share Python and dependency corrections.
